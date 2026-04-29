@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dailyflow | Connected Nature Dashboard</title>
+    <!-- Tailwind for Layout, Quicksand for Aesthetic -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --sidebar-bg: #4a6d55;
+            --main-bg: #f4f9f4;
+            --primary-green: #7ca982;
+            --text-dark: #2d3a30;
+            --radius: 24px;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Quicksand', sans-serif; }
+        body { background-color: var(--main-bg); color: var(--text-dark); display: flex; height: 100vh; overflow: hidden; }
+
+        /* --- SIDEBAR --- */
+        aside {
+            width: 260px; background: var(--sidebar-bg); padding: 35px 0;
+            display: flex; flex-direction: column; color: white;
+            border-right: 4px solid #e2eee2; flex-shrink: 0; z-index: 100;
+        }
+        .nav-item {
+            padding: 14px 25px; display: flex; align-items: center; gap: 15px;
+            cursor: pointer; transition: 0.3s; color: rgba(255,255,255,0.7);
+            border: none; background: none; width: 90%; margin: 4px 5%; 
+            border-radius: 16px; text-align: left; font-size: 1rem;
+        }
+        .nav-item:hover, .nav-item.active { background: rgba(255,255,255,0.15); color: white; opacity: 1; }
+        .nav-item.active { background: #5d826a; box-shadow: inset 0 2px 4px rgba(0,0,0,0.1); }
+
+        /* --- CONTENT SCROLLING --- */
+        main { flex: 1; padding: 40px; overflow-y: auto; scroll-behavior: smooth; }
+
+        /* --- VIEW CONTROLLER --- */
+        .view-section { display: none; animation: fadeIn 0.4s ease; }
+        .view-section.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* --- NATURE CARDS --- */
+        .card { 
+            background: white; border-radius: var(--radius); padding: 24px; 
+            box-shadow: 0 8px 20px rgba(74, 109, 85, 0.05); border: 1px solid #e8f0e8; margin-bottom: 24px; 
+        }
+        .card-header { font-weight: 800; color: var(--sidebar-bg); margin-bottom: 18px; display: flex; align-items: center; gap: 10px; }
+
+        /* INPUTS & BUTTONS */
+        .input-field { background: #f8faf8; border: 2px solid #eef2ee; padding: 12px; border-radius: 16px; outline: none; width: 100%; transition: 0.3s; }
+        .input-field:focus { border-color: var(--primary-green); }
+        .btn-action { background: var(--primary-green); color: white; border: none; padding: 10px 20px; border-radius: 14px; cursor: pointer; font-weight: 700; transition: 0.2s; box-shadow: 0 4px 0 #5d826a; }
+        .btn-action:active { transform: translateY(2px); box-shadow: 0 1px 0 #5d826a; }
+
+        /* --- AVATAR SETTINGS --- */
+        .avatar-grid { display: flex; gap: 12px; margin-top: 15px; flex-wrap: wrap; }
+        .avatar-box { 
+            width: 65px; height: 65px; border-radius: 18px; border: 2px solid #eef2ee; 
+            display: flex; align-items: center; justify-content: center; font-size: 2rem; 
+            cursor: pointer; transition: 0.2s; background: #f8faf8; 
+        }
+        .avatar-box:hover { border-color: var(--primary-green); }
+        .avatar-box.selected { border-color: var(--primary-green); background: #eef7ee; transform: scale(1.05); box-shadow: 0 4px 12px rgba(0,0,0,0.05); }
+
+        /* --- COMPONENTS --- */
+        .todo-item { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 14px; background: #f9fbf9; margin-bottom: 8px; border-left: 5px solid #ddd; }
+        .todo-item.completed { opacity: 0.5; text-decoration: line-through; border-left-color: var(--primary-green); }
+        .glass { width: 28px; height: 38px; border: 2px solid #a2d2ff; border-radius: 0 0 10px 10px; transition: 0.3s; }
+        .glass.filled { background: #a2d2ff; }
+    </style>
+</head>
+<body>
+
+    <aside>
+        <div class="logo px-8 mb-12 flex items-center gap-2 font-bold text-xl">🌿 Dailyflow</div>
+        
+        <nav class="flex-1">
+            <button class="nav-item active" onclick="switchView('dashboard')"><span>🏠</span> Dashboard</button>
+            <button class="nav-item" onclick="switchView('tasks')"><span>📋</span> To-Do List</button>
+            <button class="nav-item" onclick="switchView('sports')"><span>⚽</span> Sports Drills</button>
+            <button class="nav-item" onclick="switchView('journal')"><span>✍️</span> Journal/Feelings</button>
+            <button class="nav-item" onclick="switchView('settings')"><span>⚙️</span> Settings</button>
+        </nav>
+
+        <div class="px-6 py-6 mt-auto">
+            <div class="bg-white/10 rounded-3xl p-4 text-center">
+                <div class="text-4xl mb-2" id="sidebar-icon">🐱</div>
+                <div class="text-[10px] font-bold opacity-60 tracking-widest uppercase">Member</div>
+            </div>
+        </div>
+    </aside>
+
+    <main>
+        <header class="flex justify-between items-center mb-8">
+            <div>
+                <h1 id="header-title" class="text-3xl font-black text-[#2d3a30]">Dashboard</h1>
+                <p id="current-date" class="text-sm text-green-700/60 font-semibold"></p>
+            </div>
+            <div class="flex items-center gap-4 bg-white px-5 py-2 rounded-full border border-green-50 shadow-sm">
+                <div class="text-2xl" id="header-pfp">🐱</div>
+                <div class="flex flex-col">
+                    <span id="header-name" class="font-bold text-sm leading-tight">Sarah J.</span>
+                    <span class="text-[10px] text-green-600 font-bold">PRO MODE</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- VIEW: DASHBOARD -->
+        <div id="view-dashboard" class="view-section active">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div class="card">
+                    <div class="card-header">🌱 Quick Task</div>
+                    <div class="flex gap-2">
+                        <input type="text" id="dash-input" class="input-field" placeholder="Add a vital task...">
+                        <button class="btn-action" onclick="handleNewItem('tasks', 'dash-input')">+</button>
+                    </div>
+                    <div id="dash-list" class="mt-4"></div>
+                </div>
+
+                <div class="card text-center">
+                    <div class="card-header">🐦 Pomodoro Focus</div>
+                    <div class="text-4xl font-black text-[#4a6d55] my-4" id="timer-display">25:00</div>
+                    <div class="flex gap-2">
+                        <button class="btn-action flex-1" onclick="toggleTimer()">Start/Pause</button>
+                        <button class="btn-action bg-orange-400" style="box-shadow: 0 4px 0 #c47d33;" onclick="resetTimer()">Reset</button>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">💧 Hydration (8 Glasses)</div>
+                    <div class="flex justify-between py-4" id="water-grid"></div>
+                    <button class="btn-action w-full" onclick="drinkWater()">Drink Water</button>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">🧸 Daily Note</div>
+                    <textarea id="daily-note" class="input-field h-24" placeholder="Your current mood or reminder..." oninput="saveNotes()"></textarea>
+                </div>
+            </div>
+        </div>
+
+        <!-- VIEW: TO-DO -->
+        <div id="view-tasks" class="view-section">
+            <div class="card">
+                <div class="card-header">📋 Your Workspace Task List</div>
+                <div class="flex gap-2 mb-4">
+                    <input type="text" id="task-input-full" class="input-field" placeholder="Add something new...">
+                    <button class="btn-action" onclick="handleNewItem('tasks', 'task-input-full')">Add Task</button>
+                </div>
+                <div id="full-tasks-list"></div>
+            </div>
+        </div>
+
+        <!-- VIEW: SPORTS -->
+        <div id="view-sports" class="view-section">
+            <div class="card">
+                <div class="card-header">⚽ Athletic Training Drills</div>
+                <div class="flex gap-2 mb-4">
+                    <input type="text" id="sport-input" class="input-field" placeholder="e.g., 30min Football, 100 Pushups...">
+                    <button class="btn-action bg-orange-500" style="box-shadow:0 4px 0 #a3622d" onclick="handleNewItem('sports', 'sport-input')">Log Drill</button>
+                </div>
+                <div id="full-sports-list"></div>
+            </div>
+        </div>
+
+        <!-- VIEW: JOURNAL -->
+        <div id="view-journal" class="view-section">
+            <div class="card max-w-2xl mx-auto">
+                <div class="card-header">✍️ Feelings & Reflections</div>
+                <textarea id="journal-input" class="input-field h-32 mb-4" placeholder="How was your day? Write freely..."></textarea>
+                <button class="btn-action w-full" onclick="saveJournalEntry()">Save to History</button>
+                <div id="journal-history" class="mt-8 space-y-4"></div>
+            </div>
+        </div>
+
+        <!-- VIEW: SETTINGS -->
+        <div id="view-settings" class="view-section">
+            <div class="card max-w-xl mx-auto">
+                <div class="card-header">⚙️ Identity Settings</div>
+                
+                <div class="mb-6">
+                    <label class="text-[10px] font-black text-slate-400 uppercase tracking-widest">Username</label>
+                    <input type="text" id="settings-name" class="input-field mt-2" placeholder="Your name...">
+                </div>
+
+                <div>
+                    <label class="text-[10px] font-black text-slate-400 uppercase tracking-widest">Select Companion</label>
+                    <div class="avatar-grid">
+                        <div class="avatar-box" data-avatar="🐱" onclick="selectAvatar('🐱')">🐱</div>
+                        <div class="avatar-box" data-avatar="🐻" onclick="selectAvatar('🐻')">🐻</div>
+                        <div class="avatar-box" data-avatar="🦉" onclick="selectAvatar('🦉')">🦉</div>
+                        <div class="avatar-box" data-avatar="👧" onclick="selectAvatar('👧')">👧</div>
+                        <div class="avatar-box" data-avatar="👦" onclick="selectAvatar('👦')">👦</div>
+                    </div>
+                </div>
+
+                <button class="btn-action w-full mt-8 py-4 text-lg" onclick="saveProfileChanges()">Update My Sanctuary</button>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        /* --- APPLICATION STATE --- */
+        let state = JSON.parse(localStorage.getItem('df_final_vault')) || {
+            name: "Sarah J.",
+            avatar: "👧",
+            tasks: [],
+            sports: [],
+            water: 2,
+            journal: [],
+            notes: ""
+        };
+
+        const saveToLocal = () => localStorage.setItem('df_final_vault', JSON.stringify(state));
+
+        /* --- VIEW CONTROLLER --- */
+        function switchView(id) {
+            // Hide all views
+            document.querySelectorAll('.view-section').forEach(v => v.classList.remove('active'));
+            document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
+
+            // Show selected view
+            document.getElementById('view-' + id).classList.add('active');
+            
+            // Highlight current button (find by text)
+            const btns = Array.from(document.querySelectorAll('.nav-item'));
+            btns.forEach(b => {
+                if(b.innerText.toLowerCase().includes(id)) b.classList.add('active');
+            });
+
+            document.getElementById('header-title').innerText = id.charAt(0).toUpperCase() + id.slice(1);
+            renderAll();
+        }
+
+        /* --- LIST HANDLING (TASKS & SPORTS) --- */
+        function handleNewItem(type, inputId) {
+            const el = document.getElementById(inputId);
+            if(!el.value.trim()) return;
+            state[type].unshift({ text: el.value.trim(), done: false, id: Date.now() });
+            el.value = '';
+            renderAll();
+        }
+
+        function toggleItem(type, id) {
+            const item = state[type].find(x => x.id === id);
+            if(item) item.done = !item.done;
+            renderAll();
+        }
+
+        function deleteItem(type, id) {
+            state[type] = state[type].filter(x => x.id !== id);
+            renderAll();
+        }
+
+        /* --- FEATURE LOGIC --- */
+        function drinkWater() {
+            if(state.water < 8) { state.water++; renderAll(); }
+        }
+
+        function saveNotes() {
+            state.notes = document.getElementById('daily-note').value;
+            saveToLocal();
+        }
+
+        function saveJournalEntry() {
+            const el = document.getElementById('journal-input');
+            if(!el.value.trim()) return;
+            state.journal.unshift({ 
+                text: el.value.trim(), 
+                date: new Date().toLocaleDateString() 
+            });
+            el.value = '';
+            renderAll();
+        }
+
+        /* --- SETTINGS LOGIC --- */
+        function selectAvatar(icon) {
+            state.avatar = icon;
+            document.querySelectorAll('.avatar-box').forEach(b => {
+                b.classList.toggle('selected', b.getAttribute('data-avatar') === icon);
+            });
+        }
+
+        function saveProfileChanges() {
+            const nameIn = document.getElementById('settings-name').value;
+            if(nameIn.trim()) state.name = nameIn.trim();
+            saveToLocal();
+            renderAll();
+            alert("Settings updated! 🌿");
+        }
+
+        /* --- RENDERING --- */
+        function renderAll() {
+            saveToLocal();
+
+            // Profile Headers
+            document.getElementById('header-name').innerText = state.name;
+            document.getElementById('header-pfp').innerText = state.avatar;
+            document.getElementById('sidebar-icon').innerText = state.avatar;
+            document.getElementById('settings-name').value = state.name;
+
+            // Highlight selected avatar in settings view
+            document.querySelectorAll('.avatar-box').forEach(b => {
+                b.classList.toggle('selected', b.getAttribute('data-avatar') === state.avatar);
+            });
+
+            // Lists Rendering
+            const generateHtml = (arr, type) => arr.map(i => `
+                <div class="todo-item ${i.done ? 'completed' : ''}">
+                    <input type="checkbox" ${i.done ? 'checked' : ''} onclick="toggleItem('${type}', ${i.id})">
+                    <span class="flex-1 text-sm font-semibold">${i.text}</span>
+                    <button onclick="deleteItem('${type}', ${i.id})" class="text-xs opacity-40 hover:opacity-100">🗑️</button>
+                </div>
+            `).join('') || `<p class="text-center text-xs py-4 opacity-30">All clear!</p>`;
+
+            if(document.getElementById('dash-list')) document.getElementById('dash-list').innerHTML = generateHtml(state.tasks.slice(0, 3), 'tasks');
+            if(document.getElementById('full-tasks-list')) document.getElementById('full-tasks-list').innerHTML = generateHtml(state.tasks, 'tasks');
+            if(document.getElementById('full-sports-list')) document.getElementById('full-sports-list').innerHTML = generateHtml(state.sports, 'sports');
+
+            // Water Grid
+            const wGrid = document.getElementById('water-grid');
+            if(wGrid) {
+                wGrid.innerHTML = Array(8).fill(0).map((_, i) => `<div class="glass ${i < state.water ? 'filled' : ''}"></div>`).join('');
+            }
+
+            // Journal History
+            const jHist = document.getElementById('journal-history');
+            if(jHist) {
+                jHist.innerHTML = state.journal.map(entry => `
+                    <div class="p-4 bg-white border border-green-50 rounded-2xl">
+                        <small class="font-bold text-[9px] text-slate-400 uppercase tracking-tighter">${entry.date}</small>
+                        <p class="text-sm font-medium mt-1">${entry.text}</p>
+                    </div>
+                `).join('');
+            }
+
+            // Notes
+            if(document.getElementById('daily-note')) document.getElementById('daily-note').value = state.notes;
+        }
+
+        /* --- POMODORO --- */
+        let timeRemaining = 1500;
+        let timerId = null;
+        function toggleTimer() {
+            if(timerId) { clearInterval(timerId); timerId = null; }
+            else {
+                timerId = setInterval(() => {
+                    timeRemaining--;
+                    const m = Math.floor(timeRemaining / 60);
+                    const s = timeRemaining % 60;
+                    document.getElementById('timer-display').innerText = `${m}:${s < 10 ? '0'+s : s}`;
+                    if(timeRemaining <= 0) { clearInterval(timerId); alert("Session over! 🌿"); }
+                }, 1000);
+            }
+        }
+        function resetTimer() { clearInterval(timerId); timerId = null; timeRemaining = 1500; document.getElementById('timer-display').innerText = "25:00"; }
+
+        // Boot
+        window.onload = () => {
+            document.getElementById('current-date').innerText = new Date().toDateString();
+            renderAll();
+        }
+    </script>
+</body>
+</html>
